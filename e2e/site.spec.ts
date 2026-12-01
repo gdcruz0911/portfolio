@@ -1,4 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { gallery, otterFacts } from "../src/data/content";
+import { toolbox as toolGroups } from "../src/data/toolbox";
+
+const facts = otterFacts.length;
 
 const track = { title: "Test Track", artist: "Test Artist", album: "Album", isPlaying: true, url: "https://open.spotify.com/track/test" };
 const mockSpotify = (page: Page, body: object) =>
@@ -222,15 +226,15 @@ test.describe("home", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     const otter = page.getByRole("button", { name: /poke the otter/ });
     const seen = new Set<string>();
-    for (let i = 1; i <= 8; i++) {
+    for (let i = 1; i <= facts; i++) {
       await otter.click();
-      await expect(page.locator(".pond-count")).toHaveText(`${i}/8`);
+      await expect(page.locator(".pond-count")).toHaveText(`${i}/${facts}`);
       seen.add((await page.locator(".pond [role=status]").textContent())!);
     }
-    expect(seen.size).toBe(8);
+    expect(seen.size).toBe(facts);
     await otter.click();
     await expect(page.locator(".pond [role=status]")).toHaveText("that's everything. go outside :)");
-    await expect(page.locator(".pond-count")).toHaveText("8/8");
+    await expect(page.locator(".pond-count")).toHaveText(`${facts}/${facts}`);
   });
 
   test("otter progress survives a reload", async ({ page }) => {
@@ -239,7 +243,7 @@ test.describe("home", () => {
     await otter.click();
     await otter.click();
     await page.reload({ waitUntil: "networkidle" });
-    await expect(page.locator(".pond-count")).toHaveText("2/8");
+    await expect(page.locator(".pond-count")).toHaveText(`2/${facts}`);
   });
 
   test("otter still works when storage is blocked", async ({ page }) => {
@@ -248,7 +252,7 @@ test.describe("home", () => {
     });
     await page.goto("/", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: /poke the otter/ }).click();
-    await expect(page.locator(".pond-count")).toHaveText("1/8");
+    await expect(page.locator(".pond-count")).toHaveText(`1/${facts}`);
   });
 
   test("the speaker shows the current track", async ({ page }) => {
@@ -371,9 +375,11 @@ test.describe("projects", () => {
   test("the toolbox shows every tool, grouped, with a name", async ({ page }) => {
     await page.goto("/projects", { waitUntil: "networkidle" });
     const toolbox = page.getByRole("region", { name: "toolbox" });
-    for (const group of ["languages", "frameworks", "tools"]) await expect(toolbox.getByRole("heading", { name: group })).toBeVisible();
-    for (const tool of ["Python", "Java", "React", "Django", "Git", "AWS"]) await expect(toolbox.getByText(tool, { exact: true })).toBeVisible();
-    await expect(toolbox.locator(".tool")).toHaveCount(15);
+    for (const group of toolGroups) {
+      await expect(toolbox.getByRole("heading", { name: group.name, exact: true })).toBeVisible();
+      for (const tool of group.tools) await expect(toolbox.getByText(tool.name, { exact: true })).toBeVisible();
+    }
+    await expect(toolbox.locator(".tool")).toHaveCount(toolGroups.flatMap((group) => group.tools).length);
     const lastProject = (await page.locator(".project-feature").last().boundingBox())!;
     expect((await toolbox.boundingBox())!.y, "comes after the projects").toBeGreaterThan(lastProject.y);
     await page.goto("/about", { waitUntil: "networkidle" });
@@ -385,11 +391,11 @@ test.describe("gallery", () => {
   test("shows every photo as a plain print, with nothing to open", async ({ page }) => {
     await page.goto("/gallery", { waitUntil: "networkidle" });
     const photos = page.locator(".drift img");
-    await expect(photos).toHaveCount(6);
+    await expect(photos).toHaveCount(gallery.length);
     for (const alt of await photos.evaluateAll((imgs) => imgs.map((img) => img.getAttribute("alt")))) expect(alt).toBeTruthy();
     await expect(page.locator("main dialog, main button")).toHaveCount(0);
     const captions = page.locator(".print figcaption");
-    await expect(captions).toHaveCount(6);
+    await expect(captions).toHaveCount(gallery.length);
     await expect(captions.first()).toContainText("No.01");
   });
 
