@@ -3,7 +3,7 @@ import { projectSlug, type Project } from "@/data/content";
 
 export function ProjectCard({ project }: { project: Project }) {
   return (
-    <article id={projectSlug(project)} className="project-feature">
+    <article id={projectSlug(project)} className="project-feature" data-arrive>
       <ProjectMedia project={project} className="project-media" sizes="(max-width: 760px) 90vw, 1040px" playVideo />
       <h2>{project.title}</h2>
       <p>{project.description}</p>
