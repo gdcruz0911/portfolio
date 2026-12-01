@@ -224,9 +224,17 @@ test.describe("home", () => {
     await expect(page.locator(".project-tile").first()).toHaveCSS("opacity", "1", { timeout: 6000 });
   });
 
+  test("section arrows are drawn once their section arrives", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    const link = page.getByRole("link", { name: "all projects", exact: true });
+    await link.scrollIntoViewIfNeeded();
+    await expect(link.locator(".arrow path")).toHaveCSS("stroke-dashoffset", "0px");
+  });
+
   test("with reduced motion everything is already there", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator(".arrow path").first()).toHaveCSS("stroke-dashoffset", "0px");
     await expect(page.locator(".project-tile").first()).toHaveCSS("opacity", "1");
     await expect(page.locator(".print-pile img").first()).toHaveCSS("opacity", "1");
   });
