@@ -12,6 +12,7 @@ export interface Project {
   tech: string[];
   demo?: string;
   preview?: { src: string; width: number; height: number };
+  video?: string;
   github?: string;
 }
 
@@ -19,6 +20,7 @@ export const projects: Project[] = [
   {
     title: "mahjong club at uva",
     preview: { src: "/projects/mahjong.jpg", width: 1400, height: 570 },
+    video: "/projects/mahjong-preview.webm",
     description: "a website for the mahjong club at uva, with meeting information and club updates. officers can propose content changes through Google Sheets, with reviewed updates published through GitHub Pages.",
     tech: ["Next.js", "React", "TypeScript", "Python", "GitHub Pages"],
     demo: "https://mahjongclub-uva.github.io/mahjongclub-site/",
