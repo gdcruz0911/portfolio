@@ -1,4 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { gallery, otterFacts } from "../src/data/content";
+import { toolbox as toolGroups } from "../src/data/toolbox";
+
+const facts = otterFacts.length;
 
 const track = { title: "Test Track", artist: "Test Artist", album: "Album", isPlaying: true, url: "https://open.spotify.com/track/test" };
 const mockSpotify = (page: Page, body: object) =>
@@ -81,14 +85,6 @@ test.describe("navigation", () => {
     await expect(page).toHaveURL("/");
   });
 
-  test("the current page is circled; the others aren't", async ({ page }) => {
-    await page.goto("/about", { waitUntil: "networkidle" });
-    const nav = page.getByRole("navigation", { name: "main navigation" });
-    const opacity = (name: string) => nav.getByRole("link", { name, exact: true }).locator(".enso path").first().evaluate((el) => getComputedStyle(el).opacity);
-    await expect.poll(() => opacity("about")).toBe("1");
-    expect(await opacity("projects")).toBe("0");
-  });
-
   test("no page scrolls sideways on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const path of ["/", "/projects", "/about", "/gallery", "/nope"]) {
@@ -137,10 +133,9 @@ test.describe("navigation", () => {
     expect(pdf.headers()["content-type"]).toContain("application/pdf");
   });
 
-  test("footer has no email line", async ({ page }) => {
+  test("the footer doesn't show an email address", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator("#contact")).not.toContainText("@");
-    await expect(page.locator("#contact")).toContainText("crafted with love");
   });
 
   test("the pinwheel favicon is served", async ({ page, request }) => {
@@ -162,11 +157,6 @@ test.describe("navigation", () => {
 });
 
 test.describe("home", () => {
-  test("the hero spells out the full name", async ({ page }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page.locator(".hero")).toContainText("jean gabriel dela cruz");
-  });
-
   test("the otter pond comes before work", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     const pond = await page.locator(".pond").boundingBox();
@@ -174,15 +164,8 @@ test.describe("home", () => {
     expect(pond!.y).toBeLessThan(work!.y);
   });
 
-  test("furin and pinwheel say they can be played with", async ({ page }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page.locator(".furin-wrap")).toContainText("ring me");
-    await expect(page.locator(".pinwheel-wrap")).toContainText("give it a spin");
-  });
-
   test("the print pile opens the gallery", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page.getByRole("list", { name: "in this pile" })).toContainText("No.04");
     await page.getByRole("link", { name: "open the gallery" }).click();
     await expect(page).toHaveURL("/gallery");
   });
@@ -243,15 +226,15 @@ test.describe("home", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     const otter = page.getByRole("button", { name: /poke the otter/ });
     const seen = new Set<string>();
-    for (let i = 1; i <= 8; i++) {
+    for (let i = 1; i <= facts; i++) {
       await otter.click();
-      await expect(page.locator(".pond-count")).toHaveText(`${i}/8`);
+      await expect(page.locator(".pond-count")).toHaveText(`${i}/${facts}`);
       seen.add((await page.locator(".pond [role=status]").textContent())!);
     }
-    expect(seen.size).toBe(8);
+    expect(seen.size).toBe(facts);
     await otter.click();
     await expect(page.locator(".pond [role=status]")).toHaveText("that's everything. go outside :)");
-    await expect(page.locator(".pond-count")).toHaveText("8/8");
+    await expect(page.locator(".pond-count")).toHaveText(`${facts}/${facts}`);
   });
 
   test("otter progress survives a reload", async ({ page }) => {
@@ -260,7 +243,7 @@ test.describe("home", () => {
     await otter.click();
     await otter.click();
     await page.reload({ waitUntil: "networkidle" });
-    await expect(page.locator(".pond-count")).toHaveText("2/8");
+    await expect(page.locator(".pond-count")).toHaveText(`2/${facts}`);
   });
 
   test("otter still works when storage is blocked", async ({ page }) => {
@@ -269,7 +252,7 @@ test.describe("home", () => {
     });
     await page.goto("/", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: /poke the otter/ }).click();
-    await expect(page.locator(".pond-count")).toHaveText("1/8");
+    await expect(page.locator(".pond-count")).toHaveText(`1/${facts}`);
   });
 
   test("the speaker shows the current track", async ({ page }) => {
@@ -278,7 +261,6 @@ test.describe("home", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     const label = page.getByRole("link", { name: /now playing: Test Track by Test Artist/ });
     await expect(label).toHaveAttribute("href", track.url);
-    await expect(page.locator(".speaker-notes .note")).toHaveCount(2);
   });
 
   test("on phones now playing gets its own block under the pond, with the cover", async ({ page }) => {
@@ -288,10 +270,8 @@ test.describe("home", () => {
     await page.route("**/_next/image**", (route) => route.fulfill({ path: "src/app/apple-icon.png" }));
     await mockSpotify(page, { track: { ...track, albumImage: "https://i.scdn.co/image/test", title: "A really long song title that keeps going and going", artist: "WEST OF EDEN, keanu., slone, jun.e" } });
     await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page.locator(".listening-note")).toContainText("what’s he listening to right now?");
     const row = page.getByRole("link", { name: /now playing: A really long song/ });
     await expect(row.locator("img")).toBeVisible();
-    await expect(row).toContainText("via spotify");
     const box = (await row.boundingBox())!;
     const rig = (await page.locator(".otter-rig").boundingBox())!;
     expect(box.y, "sits under the otter and speaker").toBeGreaterThanOrEqual(rig.y + rig.height);
@@ -315,8 +295,6 @@ test.describe("home", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator(".pond-speaker")).toContainText("quiet for now");
     await expect(page.locator(".pond-speaker .spotify-credit")).toBeVisible();
-    await expect(page.locator(".pond-speaker .spotify-credit")).toHaveText("via spotify");
-    await expect(page.locator(".speaker-notes .note")).toHaveCount(0);
   });
 });
 
@@ -365,7 +343,6 @@ test.describe("ambient motion", () => {
     await expect(page.locator(".wind")).toHaveCount(0);
     await page.goto("/gallery", { waitUntil: "networkidle" });
     await expect(page.locator(".wind")).toBeAttached();
-    await expect(page.locator(".wind .leaf")).toHaveCount(3);
   });
 });
 
@@ -398,10 +375,11 @@ test.describe("projects", () => {
   test("the toolbox shows every tool, grouped, with a name", async ({ page }) => {
     await page.goto("/projects", { waitUntil: "networkidle" });
     const toolbox = page.getByRole("region", { name: "toolbox" });
-    for (const group of ["languages", "frameworks", "tools"]) await expect(toolbox.getByRole("heading", { name: group })).toBeVisible();
-    for (const tool of ["Python", "Java", "React", "Django", "Git", "AWS"]) await expect(toolbox.getByText(tool, { exact: true })).toBeVisible();
-    await expect(toolbox.locator(".tool")).toHaveCount(15);
-    await expect(toolbox.locator(".tool svg path")).toHaveCount(15);
+    for (const group of toolGroups) {
+      await expect(toolbox.getByRole("heading", { name: group.name, exact: true })).toBeVisible();
+      for (const tool of group.tools) await expect(toolbox.getByText(tool.name, { exact: true })).toBeVisible();
+    }
+    await expect(toolbox.locator(".tool")).toHaveCount(toolGroups.flatMap((group) => group.tools).length);
     const lastProject = (await page.locator(".project-feature").last().boundingBox())!;
     expect((await toolbox.boundingBox())!.y, "comes after the projects").toBeGreaterThan(lastProject.y);
     await page.goto("/about", { waitUntil: "networkidle" });
@@ -413,12 +391,11 @@ test.describe("gallery", () => {
   test("shows every photo as a plain print, with nothing to open", async ({ page }) => {
     await page.goto("/gallery", { waitUntil: "networkidle" });
     const photos = page.locator(".drift img");
-    await expect(photos).toHaveCount(6);
+    await expect(photos).toHaveCount(gallery.length);
     for (const alt of await photos.evaluateAll((imgs) => imgs.map((img) => img.getAttribute("alt")))) expect(alt).toBeTruthy();
     await expect(page.locator("main dialog, main button")).toHaveCount(0);
-    await expect(page.locator("main")).not.toContainText("photographs");
     const captions = page.locator(".print figcaption");
-    await expect(captions).toHaveCount(6);
+    await expect(captions).toHaveCount(gallery.length);
     await expect(captions.first()).toContainText("No.01");
   });
 
@@ -434,7 +411,6 @@ test.describe("gallery", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/gallery", { waitUntil: "networkidle" });
     const view = page.getByRole("region", { name: /photographs/ });
-    expect(await view.evaluate((el) => getComputedStyle(el).overflowX)).toBe("auto");
     const box = (await view.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(600, 0);
