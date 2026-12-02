@@ -5,6 +5,7 @@ import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { Sparks } from "@/components/Sparks";
 import { Wind } from "@/components/Wind";
+import { Arrivals } from "@/components/Arrivals";
 import { personalInfo } from "@/data/content";
 
 const bodyFont = DM_Sans({
@@ -22,7 +23,7 @@ const monoFont = DM_Mono({
 
 const signature = Caveat({ subsets: ["latin"], variable: "--font-signature", display: "swap" });
 
-const INTRO_SCRIPT = `try{if(location.pathname==="/"&&!sessionStorage.getItem("intro")){sessionStorage.setItem("intro","1");var r=document.documentElement;r.classList.add("intro");setTimeout(function(){r.classList.remove("intro")},5500)}}catch(e){}`;
+const INTRO_SCRIPT = `var h=document.documentElement;h.classList.add("js");setTimeout(function(){if(!h.classList.contains("arrivals"))h.classList.remove("js")},3000);try{if(location.pathname==="/"&&!sessionStorage.getItem("intro")){sessionStorage.setItem("intro","1");var r=document.documentElement;r.classList.add("intro");setTimeout(function(){r.classList.remove("intro")},5500)}}catch(e){}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://gdcruz.me"),
@@ -55,13 +56,14 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${bodyFont.variable} ${monoFont.variable} ${signature.variable}`} suppressHydrationWarning>
       <head>
-        {/* Plays the handwriting intro on the first visit to home each session, before first paint. */}
+        {/* Before first paint: flags JS for arrival reveals (unflagged after 3 s if Arrivals never starts), and plays the handwriting intro on the first visit to home each session. */}
         <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
       </head>
       <body>
           <a href="#main-content" className="skip-link">skip to content</a>
           <Wind />
           <Sparks />
+          <Arrivals />
           <div className="site-shell">
             <Navigation />
             <main id="main-content" tabIndex={-1}>{children}</main>

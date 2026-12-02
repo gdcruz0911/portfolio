@@ -197,6 +197,40 @@ test.describe("home", () => {
     await expect(page.locator(`article${href!.slice("/projects".length)}`)).toBeInViewport();
   });
 
+  test("photos wait below the fold, then rise in once", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    const photo = page.locator(".print-pile img").last();
+    await expect(photo).toHaveCSS("opacity", "0");
+    await photo.scrollIntoViewIfNeeded();
+    await expect(photo).toHaveClass(/\bin\b/);
+    await expect(photo).toHaveCSS("opacity", "1");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(photo).toHaveCSS("opacity", "1");
+  });
+
+  test("project cards still arrive after moving pages without a reload", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.getByRole("navigation").getByRole("link", { name: "projects" }).click();
+    await expect(page).toHaveURL("/projects");
+    const card = page.locator(".project-feature").last();
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveCSS("opacity", "1");
+  });
+
+  test("if the scripts never load, nothing stays hidden", async ({ page }) => {
+    await page.route("**/_next/static/chunks/**", (route) => route.request().resourceType() === "script" ? route.abort() : route.continue());
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.locator("html")).not.toHaveClass(/\bjs\b/, { timeout: 6000 });
+    await expect(page.locator(".project-tile").first()).toHaveCSS("opacity", "1", { timeout: 6000 });
+  });
+
+  test("with reduced motion everything is already there", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator(".project-tile").first()).toHaveCSS("opacity", "1");
+    await expect(page.locator(".print-pile img").first()).toHaveCSS("opacity", "1");
+  });
+
   test("otter hands out every fact once, then says it's done", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     const otter = page.getByRole("button", { name: /poke the otter/ });
