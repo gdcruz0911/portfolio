@@ -88,6 +88,10 @@ h1, h2, h3 { font-weight: 400; letter-spacing: -.02em; line-height: 1.1; }
 .pinwheel-wrap .annotation svg { transform: translateY(16px); }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; margin-bottom: 28px; }
 .section-head h2 { font-size: clamp(30px, 3.5vw, 40px); }
+.arrow { width: 28px; height: 12px; margin-left: 8px; overflow: visible; }
+.arrow path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+html:not(.js) .arrow path { stroke-dashoffset: 0; }
+.in .arrow path { animation: draw .7s var(--ease-out) .35s forwards; }
 .work-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; }
 .project-tile { display: block; text-decoration: none; }
 .project-tile .tile-media { aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
@@ -316,7 +320,7 @@ html.js [data-arrive].in { animation: arrive .6s var(--ease-out) both; animation
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   html.intro .hero { animation: settle .4s ease both !important; }
-  .brushstroke path, .lost-art .vine { stroke-dashoffset: 0; }
+  .brushstroke path, .lost-art .vine, .arrow path { stroke-dashoffset: 0; }
   .lost-art .leaf { opacity: .9; }
   .sleep-marks i { opacity: .7; }
   .sleep-marks i:nth-child(2) { transform: translate(12px, -18px); }
